@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery Rider Rush — 外卖骑手极限狂飙</title>
+<style>body{margin:0;background:#111;color:#eee;font-family:system-ui;text-align:center}
+canvas{background:#222;display:block;margin:12px auto;border-radius:8px;max-width:96vw}
+button{padding:8px 18px;font-size:16px}</style></head>
+<body><h2>🛵 Delivery Rider Rush</h2>
+<p>Arrows / WASD move · Space boost · P pause · Grab 🍔, dodge 🚗</p>
+<canvas id="g" width="420" height="640"></canvas>
+<p id="s">Press Start</p><button onclick="start()">Start</button>
+<script>
+const c=document.getElementById('g'),x=c.getContext('2d');
+let run=false,paused=false,score=0,time=60,boost=100,frame=0;
+const rider={x:190,y:540,w:36,h:48,s:5}; let cars=[],foods=[],keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.toLowerCase()==='p')paused=!paused});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+let tx=null;c.addEventListener('touchmove',e=>{tx=e.touches[0]}, {passive:true});
+function spawn(){ if(frame%45===0)cars.push({x:Math.random()*360,y:-60,w:44,h:64,s:3+Math.random()*3+frame/900});
+ if(frame%160===0)foods.push({x:20+Math.random()*360,y:-30,w:26,h:26}); }
+function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function start(){run=true;score=0;time=60;cars=[];foods=[];frame=0;requestAnimationFrame(loop)}
+function loop(){ if(!run)return; requestAnimationFrame(loop); if(paused)return;
+ frame++; if(frame%60===0)time--; if(time<=0){run=false;document.getElementById('s').textContent='Game over — Score '+score;return}
+ let sp=rider.s, using=false;
+ if((keys[' ']||keys['space'])&&boost>0){sp*=1.8;boost-=1.2;using=true} else boost=Math.min(100,boost+.25);
+ if(keys['arrowleft']||keys['a'])rider.x-=sp; if(keys['arrowright']||keys['d'])rider.x+=sp;
+ if(keys['arrowup']||keys['w'])rider.y-=sp; if(keys['arrowdown']||keys['s'])rider.y+=sp;
+ if(tx){const r=c.getBoundingClientRect();rider.x=(tx.clientX-r.left)/r.width*420-18}
+ rider.x=Math.max(0,Math.min(384,rider.x)); rider.y=Math.max(0,Math.min(592,rider.y));
+ spawn(); x.clearRect(0,0,420,640); x.fillStyle='#2b2b2b';x.fillRect(0,0,420,640);
+ x.strokeStyle='#555';for(let i=0;i<640;i+=40){x.beginPath();x.moveTo(210,i+frame%40);x.lineTo(210,i+24+frame%40);x.stroke()}
+ x.font='34px serif'; foods=foods.filter(f=>{f.y+=3;x.fillText('🍔',f.x,f.y+24);if(hit(rider,f)){score+=50;time+=3;return false}return f.y<660});
+ cars=cars.filter(v=>{v.y+=v.s;x.fillText('🚗',v.x,v.y+44);if(hit(rider,v)){run=false;document.getElementById('s').textContent='Crashed! Score '+score}return v.y<680});
+ x.fillText('🛵',rider.x,rider.y+38);
+ document.getElementById('s').textContent=`Score ${score} · Time ${time}s · Boost ${Math.floor(boost)}%`;
+}
+</script></body></html>
